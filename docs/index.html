@@ -173,6 +173,8 @@ const tools=[{name:'find_sites',description:'List mine sites. sort: heat (in the
 const RULES='You answer questions about Ember Atlas, satellite heat detections at coal mine sites for 2012 to 2023. Look numbers up with the tools and never state one they did not return. For the world atlas say heat, not fire: heat is not proof of a fire. The Jharia close-up from Landsat does show burning ground. A trend counts only when trend_is_clear is true. Answer in the language of the question, in at most four plain sentences, no markdown.\n\nQuestion: ';
 let sample=null,busy=0;
 window.claude?.use?.('sample').then(s=>sample=s).catch(()=>{});
+/* a plain web host has no Claude and no API: leave the question box out there */
+if(!window.claude)fetch('api/countries').then(r=>{if(!r.ok)throw 0}).catch(()=>{$('ask').hidden=true;$('pick').firstElementChild.style.gridTemplateColumns='minmax(0,1fr)'});
 async function ask(q){if(busy||!q.trim())return;busy=1;$('go').disabled=true;$('ans').textContent='Looking it up…';try{
  if(sample){const r=await sample(RULES+q,{tools,onText:({text})=>$('ans').textContent=text});$('ans').textContent=r.text}
  else{const r=await fetch('api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q})});$('ans').textContent=r.ok?(await r.json()).answer:'Questions need the project server with an API key, or this page opened on claude.ai. The map and tables work without it.'}

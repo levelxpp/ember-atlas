@@ -83,7 +83,7 @@ make serve     # dashboard and API on http://localhost:8000
 docker build -t ember-atlas . && docker run -p 8000:8000 ember-atlas
 ```
 
-Questions in plain English need `ANTHROPIC_API_KEY` on the server.
+Questions in plain English need `ANTHROPIC_API_KEY` on the server, so the live page leaves that box out.
 
 ## How it is built
 

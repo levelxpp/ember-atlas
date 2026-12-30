@@ -1,0 +1,96 @@
+{
+ "pairs": 182,
+ "levels": {
+  "0.03": {
+   "hot_sites_burning": 0.8351648351648352,
+   "cool_sites_burning": 0.510989010989011,
+   "only_hot": 70,
+   "only_cool": 11,
+   "p": 1.1828221854912694e-11
+  },
+  "0.05": {
+   "hot_sites_burning": 0.7692307692307693,
+   "cool_sites_burning": 0.33516483516483514,
+   "only_hot": 90,
+   "only_cool": 11,
+   "p": 1.423591176518052e-16
+  },
+  "0.08": {
+   "hot_sites_burning": 0.6813186813186813,
+   "cool_sites_burning": 0.25274725274725274,
+   "only_hot": 89,
+   "only_cool": 11,
+   "p": 2.540853335492305e-16
+  },
+  "0.1": {
+   "hot_sites_burning": 0.6538461538461539,
+   "cool_sites_burning": 0.2087912087912088,
+   "only_hot": 89,
+   "only_cool": 8,
+   "p": 1.999575403524945e-18
+  },
+  "0.15": {
+   "hot_sites_burning": 0.532967032967033,
+   "cool_sites_burning": 0.14285714285714285,
+   "only_hot": 83,
+   "only_cool": 12,
+   "p": 3.211393990185144e-14
+  }
+ },
+ "documented_fires": [
+  {
+   "name": "East Basuria, Jharia",
+   "scenes": 8,
+   "median_burning_px": 104.0,
+   "scenes_with_burning": 8
+  },
+  {
+   "name": "Wuda coalfield",
+   "scenes": 8,
+   "median_burning_px": 231.0,
+   "scenes_with_burning": 8
+  },
+  {
+   "name": "Rujigou coalfield",
+   "scenes": 8,
+   "median_burning_px": 14.5,
+   "scenes_with_burning": 8
+  },
+  {
+   "name": "Sandaoba, Miquan",
+   "scenes": 8,
+   "median_burning_px": 2.0,
+   "scenes_with_burning": 4
+  },
+  {
+   "name": "Kiselevsk mine dump",
+   "scenes": 7,
+   "median_burning_px": 4.0,
+   "scenes_with_burning": 7
+  },
+  {
+   "name": "Hwange (town centre)",
+   "scenes": 8,
+   "median_burning_px": 193.0,
+   "scenes_with_burning": 8
+  },
+  {
+   "name": "Szarlota dump, Upper Silesia",
+   "scenes": 8,
+   "median_burning_px": 0.5,
+   "scenes_with_burning": 4
+  },
+  {
+   "name": "Centralia, Pennsylvania",
+   "scenes": 8,
+   "median_burning_px": 0.5,
+   "scenes_with_burning": 4
+  },
+  {
+   "name": "Burning Mountain, Wingen",
+   "scenes": 8,
+   "median_burning_px": 0.0,
+   "scenes_with_burning": 0
+  }
+ ]
+}

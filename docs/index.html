@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ember Atlas</title>
+<meta name="claude:search" content="A world map of 1,775 coal mine sites coloured by satellite heat detections from 2012 to 2023. Play the years, filter by country, open any mine to see its yearly heat, forecast score and trend, read the watch list and ask questions. A 30 metre close-up of Jharia shows burning ground each winter and a warning zone for the next. Dark thermal-camera look. Also called a coal fire map or mine heat dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+/* Thermal-camera palette: violet night ground, magma ramp for heat, pale yellow for the hottest */
+:root{color-scheme:dark;--bg:#140a21;--deep:#0d0617;--panel:#22123a;--line:#43295f;--ink:#f7eefb;--soft:#c3afd3;--v:#8c4fc0;--r:#e8506a;--o:#fd9668;--y:#fdf0a6}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:750;font-stretch:88%;text-wrap:balance}h2{font-size:clamp(26px,3.2vw,38px)}h3{font-size:19px}
+p{margin:.6em 0;max-width:68ch}.soft{color:var(--soft)}small{font-size:14px;color:var(--soft)}a{color:var(--o)}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px}
+button{cursor:pointer}button:hover{border-color:var(--o)}:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.main{background:var(--y);color:#2a1030;border-color:var(--y);font-weight:700}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:600;color:var(--soft);font-size:14px}th,td{padding:7px 12px 7px 0;line-height:1.35;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}}
+</style></head><body>
+
+<style>
+header{padding:clamp(22px,3vw,40px) max(5vw,16px) 18px}h1{font-size:clamp(34px,5.4vw,64px);font-stretch:80%;max-width:17ch}
+header .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 48px;align-items:end}header p{margin:0;font-size:17px}
+@media(max-width:760px){header .in{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;background:var(--deep);border-block:1px solid var(--line)}
+#map{display:block;width:100%;height:clamp(340px,62vh,680px);cursor:grab;touch-action:pan-y}#map.on{cursor:pointer}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#1c0c2c;padding:6px 10px;border-radius:5px;font-size:14px;line-height:1.35;max-width:240px;display:none}
+.zoom{position:absolute;right:max(12px,2vw);top:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:20px}
+@media(max-width:600px){#map{height:270px}.key{font-size:13px}}
+.key{position:absolute;left:max(16px,5vw);bottom:12px;font-size:13px;color:var(--soft);max-width:260px;pointer-events:none}.key i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#5b2a8c,#b5367a,#e8506a,#fd9668,#fdf0a6);margin:4px 0}
+.key span{display:flex;justify-content:space-between}
+#bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px max(5vw,16px);background:var(--panel)}
+#bar label{display:flex;align-items:center;gap:8px}#year{flex:1 1 220px;accent-color:var(--y);padding:0;border:0;background:none}#yr{font-size:28px;font-weight:750;font-stretch:80%;width:2.6em;font-variant-numeric:tabular-nums}
+#bar input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--y)}
+</style>
+<header><div class="in"><h1>The coal mines that stay hot</h1>
+<p>Satellites have counted heat at 1,775 coal mine sites every year since 2012. One field stands out: Jharia in India gave <b id="js"></b> of all mine heat in 2023, and sharper images show more of its ground burning now than ten years ago.</p></div></header>
+<main>
+<section id="stage" aria-label="World map of mine heat"><canvas id="map" role="img" aria-label="World map. Each dot is a coal mine site. Bigger and paler dots had more satellite heat detections in the chosen year."></canvas><div id="tip"></div>
+<div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zr" aria-label="Show whole world">⤢</button></div>
+<div class="key">Heat detections in the year<i></i><span><b>1</b><b>100</b><b>10,000+</b></span></div></section>
+<div id="bar"><button id="play" class="main">Play years</button><span id="yr">2023</span><input id="year" type="range" min="2012" max="2023" value="2023" aria-label="Year">
+<label>Country <select id="country"><option value="">All countries</option></select></label><label><input id="fires" type="checkbox"> Documented coal fires</label></div>
+
+<style>
+#pick .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 56px}@media(max-width:820px){#pick .in{grid-template-columns:minmax(0,1fr)}}
+.bars{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:18px}.bars div{flex:1;background:var(--r);min-height:2px;border-radius:2px 2px 0 0}.bars div.now{background:var(--y)}
+.ax{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-top:6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:16px 0}dt{color:var(--soft)}dd{margin:0;font-weight:600}
+#ask form{display:flex;gap:8px;margin:14px 0}#q{flex:1}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font-size:14px;min-height:44px}
+#ans{white-space:pre-wrap;border-left:0;margin-top:14px;font-size:17px;max-width:62ch}#ans:empty{display:none}
+</style>
+<section class="band" id="pick"><div class="in"><div aria-live="polite"><h2 id="pn"></h2><p id="pc" class="soft"></p><div class="bars" id="pb"></div><div class="ax"><span>2012</span><span id="pm"></span><span>2023</span></div><dl id="pd"></dl><a id="pl" target="_blank" rel="noopener">See the satellite photo in Google Maps</a></div>
+<div id="ask"><h2>Ask the atlas</h2><p class="soft">Claude looks the numbers up in this data before it answers.</p><form id="af"><input id="q" name="q" placeholder="Which mines are heating up fastest?" aria-label="Your question" maxlength="300"><button class="main" id="go">Ask</button></form><div class="chips" id="chips"></div><p id="ans" aria-live="polite"></p></div></div></section>
+
+<style>
+#jh{background:var(--deep)}#jh .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px 56px;align-items:end;margin-bottom:20px}@media(max-width:820px){#jh .top{grid-template-columns:minmax(0,1fr)}}#jh .top p{margin:0}
+#jw{position:relative;overflow:hidden;border-radius:6px}#jc{display:block;width:100%;aspect-ratio:1110/590;cursor:grab;touch-action:pan-y;background:#000}
+#jw .zoom{top:12px;right:12px}.jk{position:absolute;left:12px;bottom:12px;background:#0d0617d9;padding:8px 12px;border-radius:5px;font-size:14px;line-height:1.5;pointer-events:none}.jk i{display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-1px}
+#jb{display:flex;align-items:flex-end;gap:4px;height:190px;margin-top:20px}#jb button{flex:1;padding:0;min-height:0;height:100%;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;border-radius:0;font-size:13px;line-height:1.3;color:var(--soft)}#jb span{display:block;background:var(--v);border-radius:2px 2px 0 0}#jb button[aria-pressed=true] span{background:var(--y)}#jb button[aria-pressed=true]{color:var(--ink);font-weight:700}#jb em{font-style:normal;padding-top:6px;white-space:nowrap;flex:none}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:16px}.ctl label{display:flex;gap:8px;align-items:center}.ctl input{width:22px;min-height:22px;accent-color:var(--y)}
+@media(max-width:600px){#jb{gap:2px;height:210px}#jb em{writing-mode:vertical-rl;margin:0 auto;height:62px}#jw{overflow:visible}.jk{position:static;background:none;padding:10px 0 0}#jw .zoom{top:auto;bottom:auto;left:8px;right:auto;margin-top:-52px;display:flex}}
+</style>
+<section class="band" id="jh"><div class="in"><div class="top"><h2 id="jx">Burning ground inside Jharia</h2><p id="jt"></p></div>
+<div id="jw"><canvas id="jc" role="img" aria-label="Satellite photo of the Jharia coalfield with burning ground marked for the chosen winter"></canvas><div class="zoom"><button id="ji" aria-label="Zoom in on Jharia">+</button><button id="jo" aria-label="Zoom out of Jharia">−</button></div><div class="jk"><b id="jy"></b><br><i style="background:#ffd23e"></i>Burning ground<span id="jzk"><br><i style="background:#7fe3ff"></i>Warning zone for next winter</span></div></div>
+<div class="ctl"><button id="jp" class="main">Play winters</button><label><input id="jz" type="checkbox" checked> Show warning zone</label></div>
+<div id="jb" role="group" aria-label="Hectares of burning ground by winter"></div>
+<p class="soft" id="jn"></p></div></section>
+
+<style>
+#trend{background:var(--deep)}#trend .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:28px 56px;align-items:center}@media(max-width:820px){#trend .in{grid-template-columns:minmax(0,1fr)}}#tc{width:100%;height:340px;display:block}
+#share .row{display:grid;grid-template-columns:minmax(96px,170px) 1fr 7em;gap:14px;align-items:center;padding:7px 0}#share .row div{background:linear-gradient(90deg,var(--v),var(--r));height:22px;border-radius:3px;min-width:3px}#share .row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr[data-i]{cursor:pointer}tbody tr[data-i]:hover{background:var(--panel)}td button{border:0;background:none;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--v)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 56px}@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.m{display:grid;grid-template-columns:minmax(110px,190px) 1fr 3.2em;gap:12px;align-items:center;padding:7px 0}.m div{height:20px;background:var(--v);border-radius:3px}.m.x div{background:var(--y)}.m.x{font-weight:700}
+</style>
+<section class="band" id="trend"><div class="in"><div><h2>China's mines cooled. India's did not.</h2><p id="tt"></p><p class="soft">Each line shows heat detections as a share of that group's own 2012–14 average.</p></div><svg id="tc" role="img" aria-label="Line chart of heat by year for Jharia, other Indian mines, Chinese mines and South African mines"></svg></div></section>
+<section class="band" id="share"><div class="in two"><div><h2>Share of mine sites that are hot</h2><p class="soft">Sites with heat in at least one year from 2021 to 2023. Countries with 50 or more sites.</p><div id="sb"></div></div>
+<div><h2>Watch list: heating up</h2><p class="soft">Sites with a clear rising trend, fastest first. Select one to see it on the map.</p><div class="scroll"><table><thead><tr><th>Site</th><th class="n">2012</th><th class="n">2023</th></tr></thead><tbody id="wl"></tbody></table></div></div></div></section>
+<section class="band" style="background:var(--deep)"><div class="in two"><div><h2>Can it forecast?</h2><p>The model learned from earlier years with the test country removed, then ranked which sites would be hot in 2021–23. A score of 1.00 is perfect.</p><div id="mb"></div><p class="soft" id="mn"></p><h3 style="margin-top:34px">Where will Jharia burn next?</h3><p>Each method marks 2% of the area every winter. The bars show how much of the ground that started burning the next winter lay inside, averaged over the test winters since 2023–24.</p><div id="nb"></div><p class="soft" id="sf"></p></div>
+<div><h2>Does it see real coal fires?</h2><p id="ls"></p><p id="ft"></p><div class="scroll"><table><thead><tr><th>Documented fire</th><th>Heat found</th><th class="n">Burning spots, Landsat</th></tr></thead><tbody id="fl"></tbody></table></div><p class="soft">Burning spots are 30 metre squares in a typical clear image. One or two can also be a very bright roof.</p></div></div></section>
+<section class="band"><div class="in"><h2>What this does not show</h2><p>Heat is not proof of a fire. Detections beside a known power, steel or cement plant are left out, but coke ovens and small works can remain. The world map's pixels are 375 metres wide. Landsat's are 30 metres, but it sees only ground that glows at the surface, so deep or cool fires are missed, and some cool mines trigger it too. This is a research project and not a safety warning.</p>
+<p class="soft">Data: <a href="https://doi.org/10.5281/zenodo.20759680">mine outlines</a> (Yadav 2026), <a href="https://zenodo.org/records/20960492">satellite heat sources</a> (Ma and Wang 2026) and <a href="https://zenodo.org/records/24501216">industrial plants</a> (Guevara et al. 2026), all CC BY 4.0. Landsat 8 and 9 images: U.S. Geological Survey, through Microsoft Planetary Computer. Borders and towns: Natural Earth.</p></div></section>
+</main>
+
+<script src="d3.min.js"></script>
+<script src="data.js"></script>
+<script src="jharia.js"></script>
+<script>{
+const A=window.ATLAS,$=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=n=>Math.round(n).toLocaleString('en');
+const S=A.sites.map(a=>({id:a[0],place:a[1],country:a[2],lat:a[3],lon:a[4],area:a[5],h:a[6],p:a[7],slope:a[8],q:a[9]}));
+const Y0=2012,short=c=>c==='United States of America'?'United States':c;
+let yr=2023,ctry='',sel=S.reduce((a,b)=>b.h[11]>a.h[11]?b:a),timer=0,W=0,H=0,T=d3.zoomIdentity,shown=[];
+const total=d3.sum(S,s=>s.h[11]);$('js').textContent=Math.round(100*sel.h[11]/total)+'%';
+
+/* map */
+const cv=$('map'),g=cv.getContext('2d'),proj=d3.geoNaturalEarth1(),ramp=d3.scaleLinear([0,1,2,3,4],['#5b2a8c','#b5367a','#e8506a','#fd9668','#fdf0a6']).clamp(true);
+const land={type:'MultiPolygon',coordinates:A.land.map(r=>[d3.geoArea({type:'Polygon',coordinates:[r]})>6?r.slice().reverse():r])};
+let base;
+function size(){W=cv.clientWidth;H=cv.clientHeight;const d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+ proj.fitExtent([[8,14],[W-8,H-6]],{type:'LineString',coordinates:[[-128,0],[178,0],[20,72],[20,-52]]});base=new Path2D(d3.geoPath(proj)(land));for(const s of S)[s.x,s.y]=proj([s.lon,s.lat]);draw()}
+function draw(){g.save();g.clearRect(0,0,W,H);g.save();g.translate(T.x,T.y);g.scale(T.k,T.k);g.fillStyle='#2a1745';g.fill(base);g.strokeStyle='#54357a';g.lineWidth=.6/T.k;g.stroke(base);g.restore();
+ const i=yr-Y0,z=Math.sqrt(T.k),on=s=>!ctry||s.country===ctry;shown=[];
+ g.fillStyle='#8a70a6';for(const s of S)if(!s.h[i]&&on(s)){const[x,y]=T.apply([s.x,s.y]);if(x<-9||y<-9||x>W+9||y>H+9)continue;g.beginPath();g.arc(x,y,1.4*z,0,7);g.fill();shown.push([x,y,6,s])}
+ for(const s of S.filter(s=>s.h[i]&&on(s)).sort((a,b)=>b.h[i]-a.h[i])){const[x,y]=T.apply([s.x,s.y]),l=Math.log10(s.h[i]),r=(2+Math.sqrt(s.h[i])*.16*Math.min(1,W/900+.25))*Math.min(z,2.2);g.globalAlpha=.88;g.fillStyle=ramp(l);g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;g.strokeStyle='#140a21';g.lineWidth=.8;g.stroke();shown.push([x,y,Math.max(r,7),s])}
+ if($('fires').checked){g.font='600 13px Archivo,sans-serif';for(const f of A.fires){const[x,y]=T.apply(proj([f.lon,f.lat]));g.strokeStyle=f.found?'#fff':'#7fe3ff';g.lineWidth=2;g.beginPath();g.moveTo(x-6,y-6);g.lineTo(x+6,y+6);g.moveTo(x+6,y-6);g.lineTo(x-6,y+6);g.stroke();shown.push([x,y,9,{fire:f}])}}
+ if(on(sel)){const[x,y]=T.apply([sel.x,sel.y]);g.strokeStyle='#fff';g.lineWidth=2;const r=6+(2+Math.sqrt(sel.h[i])*.16*Math.min(1,W/900+.25))*Math.min(z,2.2);g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.font='700 15px Archivo,sans-serif';g.fillStyle='#fff';const t=sel.place,w=g.measureText(t).width,lx=x+r+6+w>W-60?x-r-6-w:x+r+6;g.lineWidth=4;g.strokeStyle='#140a21';g.strokeText(t,Math.max(4,lx),y+5);g.fillText(t,Math.max(4,lx),y+5)}
+ g.restore()}
+const zoom=d3.zoom().scaleExtent([1,60]).filter(e=>e.type==='wheel'?e.ctrlKey||T.k>1:!e.button&&(e.type!=='touchstart'||e.touches.length>1||T.k>1)).on('zoom',e=>{T=e.transform;cv.style.touchAction=T.k>1?'none':'pan-y';draw()}),dz=d3.select(cv).call(zoom).on('dblclick.zoom',null);
+const hit=e=>{const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let m=null,d=1e9;for(const h of shown){const k=Math.hypot(h[0]-x,h[1]-y);if(k<h[2]+3&&k-h[2]*.4<d){d=k-h[2]*.4;m=h}}return m},tip=$('tip');
+cv.onpointermove=e=>{const m=hit(e);cv.classList.toggle('on',!!m);if(!m||e.pointerType==='touch'){tip.style.display='none';return}const s=m[3];tip.textContent=s.fire?`${s.fire.name}: ${s.fire.found?'heat found':'no heat found'}`:`${s.place}, ${short(s.country)}: ${nf(s.h[yr-Y0])} in ${yr}`;tip.style.display='block';tip.style.left=Math.min(m[0]+12,W-tip.offsetWidth-6)+'px';tip.style.top=Math.max(4,m[1]-tip.offsetHeight-10)+'px'};
+cv.onpointerleave=()=>tip.style.display='none';cv.onclick=e=>{const m=hit(e);if(m&&!m[3].fire)pick(m[3])};
+$('zi').onclick=()=>dz.transition().duration(250).call(zoom.scaleBy,2);$('zo').onclick=()=>dz.transition().duration(250).call(zoom.scaleBy,.5);$('zr').onclick=()=>dz.transition().duration(300).call(zoom.transform,d3.zoomIdentity);
+const fly=(x,y,k)=>dz.transition().duration(600).call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(k).translate(-x,-y));
+
+/* selected site */
+function pick(s,go){sel=s;$('pn').textContent=s.place;$('pc').textContent=`${short(s.country)} · ${s.area<1?s.area:nf(s.area)} km² of mine`;const m=Math.max(1,...s.h);
+ $('pb').innerHTML=s.h.map((v,i)=>`<div class="${i+Y0===yr?'now':''}" style="height:${100*v/m}%" title="${i+Y0}: ${nf(v)}"></div>`).join('');$('pm').textContent=Math.max(...s.h)?`peak ${nf(m)} detections`:'no persistent heat';
+ const tr=s.q==null?'Too few hot years to test':s.q<.1?(s.slope>0?'Clearly rising':'Clearly falling')+`, ${s.slope>0?'+':''}${s.slope} a year`:'No clear trend';
+ $('pd').innerHTML=[['Detections in '+yr,nf(s.h[yr-Y0])],['Trend since 2012',tr],['Forecast made in 2020',`${s.p>=.995?'over 99':s.p<.005?'under 1':Math.round(100*s.p)}% chance of heat in 2021–23`],['What happened',s.h.slice(9).some(v=>v)?'It was hot':'It stayed cool']].map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('');
+ $('pl').href=`https://www.google.com/maps/@${s.lat},${s.lon},14z/data=!3m1!1e3`;if(go){ctry='';$('country').value='';fly(s.x,s.y,10);$('stage').scrollIntoView({block:'start',behavior:'smooth'})}draw()}
+const setY=y=>{yr=+y;$('year').value=yr;$('yr').textContent=yr;pick(sel)};
+$('year').oninput=e=>{stop();setY(e.target.value)};const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Play years'};
+$('play').onclick=()=>{if(timer)return stop();$('play').textContent='Pause';if(yr===2023)setY(2012);timer=setInterval(()=>yr<2023?setY(yr+1):stop(),850)};
+const by=d3.rollups(S,v=>v,s=>s.country).map(([c,v])=>({c,v,n:v.length,hot:v.filter(s=>s.h.slice(9).some(x=>x)).length}));
+$('country').insertAdjacentHTML('beforeend',by.sort((a,b)=>d3.ascending(short(a.c),short(b.c))).map(b=>`<option value="${esc(b.c)}">${esc(short(b.c))} (${b.n})</option>`).join(''));
+$('country').onchange=e=>{ctry=e.target.value;if(!ctry){$('zr').click();return draw()}const v=S.filter(s=>s.country===ctry),x=d3.extent(v,s=>s.x),y=d3.extent(v,s=>s.y);pick(v.reduce((a,b)=>b.h[11]>a.h[11]?b:a));fly((x[0]+x[1])/2,(y[0]+y[1])/2,Math.max(1,Math.min(14,.7*Math.min(W/(x[1]-x[0]+8),H/(y[1]-y[0]+8)))))};
+$('fires').onchange=draw;
+
+/* lower sections */
+$('sb').innerHTML=by.filter(b=>b.n>=50).sort((a,b)=>b.hot/b.n-a.hot/a.n).map(b=>`<div class="row"><span>${esc(short(b.c))}</span><div style="width:${100*b.hot/b.n/.45}%"></div><b>${(100*b.hot/b.n).toFixed(0)}% <small>of ${b.n}</small></b></div>`).join('');
+$('wl').innerHTML=S.filter(s=>s.q!=null&&s.q<.1&&s.slope>0).sort((a,b)=>b.slope-a.slope).slice(0,7).map(s=>`<tr data-i="${s.id}"><td><button>${esc(s.place)}</button><br><small>${esc(short(s.country))}</small></td><td class="n">${nf(s.h[0])}</td><td class="n">${nf(s.h[11])}</td></tr>`).join('');
+$('wl').onclick=e=>{const r=e.target.closest('tr');if(r)pick(S.find(s=>s.id==r.dataset.i),1)};
+const M=A.model.models,nm={'XGBoost, unseen countries':'This model','Rule: all heat so far':'All heat so far','Rule: hottest of last 3 years':'Hottest of last 3 years','Rule: heat this year':'Heat this year'};
+$('mb').innerHTML=Object.entries(M).map(([k,v],i)=>`<div class="m ${i?'':'x'}"><span>${nm[k]}</span><div style="width:${100*v.ap}%"></div><b>${v.ap.toFixed(2)}</b></div>`).join('');
+$('mn').textContent=`Score: average precision. It mostly learns which hot mines stay hot. On the world map it cannot predict new heat: only ${A.model.new_heat.became_hot} of ${nf(A.model.new_heat.cool_sites)} cool sites turned hot, too few to learn from.`;
+const K=A.check,L=A.landsat,LV=L.levels['0.05'];$('ls').textContent=`A second satellite agrees. In at least half of its clear images, Landsat found burning ground at ${Math.round(100*LV.hot_sites_burning)}% of the hot sites and at only ${Math.round(100*LV.cool_sites_burning)}% of cool mines of similar size (${L.pairs} pairs).`;$('ft').textContent=`${K.found} of ${K.fires} fires described in papers, news and reference pages show up. Coal mines picked by chance in the same countries would give about ${K.expected_by_chance.toFixed(1)}.`;
+$('fl').innerHTML=A.fires.map(f=>`<tr><td>${esc(f.name)}<br><small>${esc(short(f.country))}</small></td><td>${f.found?'Yes':'No'}</td><td class="n">${(n=>n&&n<1?'under 1':nf(n))(L.documented_fires.find(l=>l.name===f.name).median_burning_px)}</td></tr>`).join('');
+const G=K.groups;$('tt').textContent=`Comparing 2012–14 with 2021–23, heat fell ${-Math.round(G['Chinese mines'].change_pct)}% at Chinese mines and ${-Math.round(G['South African mines'].change_pct)}% at South African ones. At Jharia it rose ${Math.round(G['Jharia'].change_pct)}% and at other Indian mines ${Math.round(G['Other Indian mines'].change_pct)}%, but both swing so much from year to year that neither rise is certain.`;
+function lines(){const el=$('tc'),w=el.clientWidth,h=el.clientHeight,R=w<480?92:138,x=d3.scaleLinear([2012,2023],[40,w-R]),y=d3.scaleLinear([0,190],[h-28,12]),D=[['Jharia','Jharia','#fdf0a6',3.5],['Other Indian mines',w<480?'Other India':'Other Indian mines','#fd9668',2.5],['South African mines','South Africa','#b98be0',2.5],['Chinese mines','China','#7fe3ff',2.5]].map(d=>{const v=G[d[0]].yearly,b=d3.mean(v.slice(0,3));return{n:d[1],c:d[2],w:d[3],v:v.map(q=>100*q/b)}});
+ let e=D.map(d=>({d,y:y(d.v[11])})).sort((a,b)=>a.y-b.y);for(let i=1;i<e.length;i++)if(e[i].y-e[i-1].y<18)e[i].y=e[i-1].y+18;
+ el.innerHTML=[0,50,100,150].map(t=>`<line x1="40" x2="${w-R}" y1="${y(t)}" y2="${y(t)}" stroke="${t===100?'#8a70a6':'#33204c'}"/><text x="34" y="${y(t)+5}" text-anchor="end" fill="#c3afd3" font-size="13">${t}%</text>`).join('')+[2012,2016,2020,2023].map(t=>`<text x="${x(t)}" y="${h-6}" text-anchor="middle" fill="#c3afd3" font-size="13">${t}</text>`).join('')+D.map(d=>`<path fill="none" stroke="${d.c}" stroke-width="${d.w}" stroke-linejoin="round" d="${d3.line((_,i)=>x(2012+i),y)(d.v)}"/>`).join('')+e.map(k=>`<text x="${w-R+8}" y="${k.y+5}" fill="${k.d.c}" font-size="14" font-weight="700">${k.d.n}</text>`).join('')}
+new ResizeObserver(size).observe(cv);new ResizeObserver(lines).observe($('tc'));size();lines();pick(sel);document.fonts?.ready.then(draw);
+
+/* Jharia at 30 metres */
+{const J=window.JHARIA,c=$('jc'),x=c.getContext('2d'),im=new Image();let w=0,h=0,t=d3.zoomIdentity,cur=J.winters.at(-1).winter,tm=0;const T1=J.trend.burning_ha,f1=n=>(+n).toFixed(0),span=y=>y+'–'+String(y+1).slice(2),M2=J.forecast.mean;
+ const CX=235,CY=185,CW=1110,CH=590;/* the part of the photo that holds the coalfield */
+ const paint=()=>{if(!w)return;const s=w/CW,k=s*t.k,z=Math.max(k,w<600?1.3:1.6),px=X=>t.x+(X-CX)*k,py=Y=>t.y+(Y-CY)*k;x.save();x.clearRect(0,0,w,h);x.translate(t.x,t.y);x.scale(t.k,t.k);x.imageSmoothingEnabled=t.k<4;x.globalAlpha=.78;im.complete&&im.naturalWidth&&x.drawImage(im,CX,CY,CW,CH,0,0,w,h);x.restore();
+  const put=(a,col,al,zz)=>{x.fillStyle=col;x.globalAlpha=al;for(const i of a){const X=px(i%J.width),Y=py(Math.floor(i/J.width));if(X>-9&&Y>-9&&X<w+9&&Y<h+9)x.fillRect(X-(zz-k)/2,Y-(zz-k)/2,zz,zz)}x.globalAlpha=1};
+  if($('jz').checked&&cur===J.winters.at(-1).winter)put(J.zone,'#5fdcff',.85,Math.max(k,1));else put(J.burning[cur]||[],'#ff5a1f',.35,z*2.2);put(J.burning[cur]||[],'#ffc21a',1,z);
+  x.font='700 '+(w<600?13:16)+'px Archivo,sans-serif';x.lineWidth=4;x.strokeStyle='#0d0617';for(const[n,X,Y]of J.places){const a=px(X),b=py(Y);x.fillStyle='#fff';x.beginPath();x.arc(a,b,3,0,7);x.fill();x.strokeText(n,a+8,b+5);x.fillText(n,a+8,b+5)}};
+ const go=y=>{cur=y;const last=y===J.winters.at(-1).winter;$('jy').textContent='Winter '+span(y)+(last&&!J.winter_over?', so far':'');$('jzk').hidden=!(last&&$('jz').checked);for(const b of $('jb').children)b.setAttribute('aria-pressed',b.dataset.y==y);paint()};
+ const mx=d3.max(J.winters,d=>d.burning_ha);$('jb').innerHTML=J.winters.map(d=>`<button data-y="${d.winter}" aria-label="Winter ${span(d.winter)}: ${f1(d.burning_ha)} hectares">${f1(d.burning_ha)}<span style="height:${112*d.burning_ha/mx}px"></span><em>${span(d.winter)}</em></button>`).join('');
+ $('jb').onclick=e=>{const b=e.target.closest('button');if(b){halt();go(+b.dataset.y)}};const halt=()=>{clearInterval(tm);tm=0;$('jp').textContent='Play winters'};
+ $('jp').onclick=()=>{if(tm)return halt();$('jp').textContent='Pause';if(cur===J.winters.at(-1).winter)go(J.winters[0].winter);tm=setInterval(()=>{const i=J.winters.findIndex(d=>d.winter===cur);i<J.winters.length-1?go(J.winters[i+1].winter):halt()},900)};$('jz').onchange=()=>go(cur);
+ if(T1.p<.05)$('jx').textContent=`Inside Jharia, ${T1.change_pct>0?'more':'less'} ground is burning`;
+ $('jt').innerHTML=`Landsat sees ground hot enough to glow. In the winters of 2013–16 it covered about <b>${f1(T1.mean_first_4)} hectares</b>. In the last four winters it was <b>${f1(T1.mean_last_4)}</b>, ${T1.change_pct<0?'down':'up'} ${f1(Math.abs(T1.change_pct))}%.`;
+ $('jn').textContent=`Bars show hectares of burning ground, the middle value of each winter's clear images. The newest image is from ${new Date(J.last_image+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}. The rise holds with the older satellite alone and with stricter limits. The warning zone is ${J.forecast.zone_km2.toFixed(1)} km², 2% of the area checked. Open-cast mining exposes buried fires, so more visible burning does not prove more fire underground.`;
+ $('nb').innerHTML=[['Both models','Both together'],['XGBoost','XGBoost'],['U-Net','U-Net'],['Rule: nearest burning ground','Nearest to fire'],['Rule: hottest surface','Hottest surface']].map(([k,n],i)=>`<div class="m ${i?'':'x'}"><span>${n}</span><div style="width:${100*M2[k].caught_2pct}%"></div><b>${f1(100*M2[k].caught_2pct)}%</b></div>`).join('');
+ const fd=J.forecast.saved_forecasts||[],jd=fd.filter(q=>q.status==='judged'),dy=q=>new Date(q+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});$('sf').textContent=jd.length?jd.slice(-1).map(q=>`Open test: the zone saved on ${dy(q.made_on)} for winter ${span(q.for_winter)} held ${f1(100*q.caught['Both models'])}% of the new burning ground; the nearest-to-fire rule held ${f1(100*q.caught['Rule: nearest burning ground'])}%.`)[0]:fd.length?`Open test: the zone for winter ${span(fd[0].for_winter)} was saved on ${dy(fd[0].made_on)} and will be scored when that winter ends.`:'';
+ const zz=d3.zoom().scaleExtent([1,16]).filter(e=>e.type==='wheel'?e.ctrlKey||t.k>1:!e.button&&(e.type!=='touchstart'||e.touches.length>1||t.k>1)).on('zoom',e=>{t=e.transform;c.style.touchAction=t.k>1?'none':'pan-y';paint()}),d=d3.select(c).call(zz).on('dblclick.zoom',null);$('ji').onclick=()=>d.transition().duration(250).call(zz.scaleBy,2);$('jo').onclick=()=>d.transition().duration(250).call(zz.scaleBy,.5);
+ new ResizeObserver(()=>{const r=devicePixelRatio||1;w=c.clientWidth;h=c.clientHeight;c.width=w*r;c.height=h*r;x.setTransform(r,0,0,r,0,0);zz.extent([[0,0],[w,h]]).translateExtent([[0,0],[w,h]]);paint()}).observe(c);im.onload=paint;im.src='jharia.jpg';go(cur)}
+
+/* questions: Claude on claude.ai, or the project's own API when it is served by FastAPI */
+const row=s=>({place:s.place,country:s.country,heat_by_year:Object.fromEntries(s.h.map((v,i)=>[i+Y0,v])),trend_per_year:s.slope,trend_is_clear:s.q!=null&&s.q<.1,forecast_probability_2021_23:s.p,area_km2:s.area});
+const tools=[{name:'find_sites',description:'List mine sites. sort: heat (in the given year), rising, falling. Optional country (exact English name) and text (part of a place name). Up to 15 rows.',inputSchema:{type:'object',properties:{country:{type:'string'},text:{type:'string'},sort:{type:'string',enum:['heat','rising','falling']},year:{type:'integer'},limit:{type:'integer'}}},
+ execute:a=>{const c=(a.country||'').toLowerCase(),t=(a.text||'').toLowerCase(),i=Math.min(11,Math.max(0,(a.year||2023)-Y0));let v=S.filter(s=>(!c||s.country.toLowerCase()===c||short(s.country).toLowerCase()===c)&&(!t||s.place.toLowerCase().includes(t)));if(a.sort==='rising'||a.sort==='falling'){const k=a.sort==='rising'?1:-1;v=v.filter(s=>s.q!=null&&s.q<.1&&s.slope*k>0).sort((x,y)=>k*(y.slope-x.slope))}else v=v.slice().sort((x,y)=>y.h[i]-x.h[i]);return{matching:v.length,sites:v.slice(0,Math.min(15,a.limit||8)).map(row)}}},
+ {name:'country_totals',description:'For every country: number of sites, hot sites in 2021-23, clear rising and falling sites, total heat by year.',inputSchema:{type:'object',properties:{}},execute:()=>by.map(b=>({country:b.c,sites:b.n,hot_2021_23:b.hot,rising:b.v.filter(s=>s.q!=null&&s.q<.1&&s.slope>0).length,falling:b.v.filter(s=>s.q!=null&&s.q<.1&&s.slope<0).length,heat_by_year:d3.range(12).map(i=>d3.sum(b.v,s=>s.h[i]))})).filter(b=>b.hot_2021_23||b.sites>=20)},
+ {name:'jharia_close_up',description:'Jharia at 30 m from Landsat: burning hectares each winter since 2013, trend, and forecast test scores.',inputSchema:{type:'object',properties:{}},execute:()=>({winters:JHARIA.winters.map(d=>({winter_starting:d.winter,burning_hectares:d.burning_ha})),trend:JHARIA.trend.burning_ha,forecast_mean_scores:JHARIA.forecast.mean})},
+ {name:'methods_and_checks',description:'Model scores, the check against documented coal fires, and group trends.',inputSchema:{type:'object',properties:{}},execute:()=>({model:A.model,landsat_check:L,documented_fires:A.fires.map(f=>({name:f.name,found:f.found})),check:K})}];
+const RULES='You answer questions about Ember Atlas, satellite heat detections at coal mine sites for 2012 to 2023. Look numbers up with the tools and never state one they did not return. For the world atlas say heat, not fire: heat is not proof of a fire. The Jharia close-up from Landsat does show burning ground. A trend counts only when trend_is_clear is true. Answer in the language of the question, in at most four plain sentences, no markdown.\n\nQuestion: ';
+let sample=null,busy=0;
+window.claude?.use?.('sample').then(s=>sample=s).catch(()=>{});
+async function ask(q){if(busy||!q.trim())return;busy=1;$('go').disabled=true;$('ans').textContent='Looking it up…';try{
+ if(sample){const r=await sample(RULES+q,{tools,onText:({text})=>$('ans').textContent=text});$('ans').textContent=r.text}
+ else{const r=await fetch('api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q})});$('ans').textContent=r.ok?(await r.json()).answer:'Questions need the project server with an API key, or this page opened on claude.ai. The map and tables work without it.'}
+ }catch(e){$('ans').textContent=e.code==='rate_limited'?'Too many questions just now. Try again in a minute.':e.code==='not_granted'?'Questions need your permission to use Claude. The map and tables work without it.':'That question could not be answered here. The map and tables work without it.'}busy=0;$('go').disabled=false}
+$('af').onsubmit=e=>{e.preventDefault();ask($('q').value||$('q').placeholder)};
+$('chips').innerHTML=['Is Jharia cooling down?','Which Indian mines are heating up?','How did China change?'].map(t=>`<button type="button">${t}</button>`).join('');
+$('chips').onclick=e=>{if(e.target.tagName==='BUTTON'){$('q').value=e.target.textContent;ask(e.target.textContent)}};
+}</script>
+</body></html>

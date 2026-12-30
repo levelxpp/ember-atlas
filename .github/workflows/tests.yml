@@ -1,0 +1,24 @@
+name: tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pandas numpy rasterio requests duckdb fastapi httpx pytest
+      - run: python -m pytest -q
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ember-atlas .
+      - name: Start the container and ask it for data
+        run: |
+          docker run -d -p 8000:8000 --name atlas ember-atlas
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS "localhost:8000/api/sites?country=India&limit=1" | tee /dev/stderr | grep -q "Jharia coalfield"
+          curl -fsS localhost:8000/ | grep -q "Ember Atlas"

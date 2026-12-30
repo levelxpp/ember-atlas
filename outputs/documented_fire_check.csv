@@ -1,0 +1,10 @@
+name,country,kind,radius_km,found,nearest_km,detections_2012_23,chance
+"East Basuria, Jharia",India,coal seam,3,True,1.8,22782,0.476
+Wuda coalfield,China,coal seam,8,True,0.5,5285,0.751
+Rujigou coalfield,China,coal seam,8,True,3.9,4237,0.751
+"Sandaoba, Miquan",China,coal seam,3,True,0.6,596,0.384
+Kiselevsk mine dump,Russia,burning dump,3,True,1.8,42,0.123
+Hwange (town centre),Zimbabwe,coal seam,10,True,2.4,20308,0.833
+"Szarlota dump, Upper Silesia",Poland,burning dump,3,False,19.2,0,0.0
+"Centralia, Pennsylvania",United States of America,deep and cool,3,False,15.2,0,0.021
+"Burning Mountain, Wingen",Australia,deep and cool,3,False,41.4,0,0.088

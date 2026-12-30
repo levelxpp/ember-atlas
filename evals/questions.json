@@ -1,0 +1,34 @@
+[
+ {
+  "q": "Which mine site had the most heat in 2023?",
+  "sql": "SELECT place, country, heat_2023 FROM atlas ORDER BY heat_2023 DESC LIMIT 1"
+ },
+ {
+  "q": "How many mine sites are in India?",
+  "sql": "SELECT COUNT(*) AS n FROM atlas WHERE country = 'India'"
+ },
+ {
+  "q": "Which country has the most sites with a clear rising trend?",
+  "sql": "SELECT country, COUNT(*) AS n FROM atlas WHERE q < 0.1 AND slope_per_year > 0 GROUP BY country ORDER BY n DESC LIMIT 1"
+ },
+ {
+  "q": "Is heat at Jharia clearly rising?",
+  "sql": "SELECT slope_per_year, q FROM atlas WHERE place = 'Jharia coalfield'"
+ },
+ {
+  "q": "How much did total heat at Chinese mines change from 2012 to 2023, in percent?",
+  "sql": "SELECT 100.0 * SUM(heat_2023) / SUM(heat_2012) - 100 AS pct FROM atlas WHERE country = 'China'"
+ },
+ {
+  "q": "Which country has the highest share of hot sites in 2023 among countries with 50 or more sites?",
+  "sql": "SELECT country, AVG(CASE WHEN heat_2023 > 0 THEN 1.0 ELSE 0 END) AS share FROM atlas GROUP BY country HAVING COUNT(*) >= 50 ORDER BY share DESC LIMIT 1"
+ },
+ {
+  "q": "What share of all 2023 heat came from Jharia?",
+  "sql": "SELECT SUM(CASE WHEN place = 'Jharia coalfield' THEN heat_2023 ELSE 0 END) * 1.0 / SUM(heat_2023) AS share FROM atlas"
+ },
+ {
+  "q": "How many sites with no heat from 2012 to 2020 were hot in 2021, 2022 or 2023?",
+  "sql": "SELECT COUNT(*) AS n FROM atlas WHERE heat_2012+heat_2013+heat_2014+heat_2015+heat_2016+heat_2017+heat_2018+heat_2019+heat_2020 = 0 AND heat_2021+heat_2022+heat_2023 > 0"
+ }
+]

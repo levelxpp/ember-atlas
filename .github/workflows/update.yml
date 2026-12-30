@@ -1,0 +1,39 @@
+name: monthly update
+# Looks for new Landsat images of Jharia. If there are any, it measures the burning ground again, trains the
+# forecast again, runs the tests, and publishes the new dashboard. Nothing is published if a test fails.
+on:
+  schedule: [{cron: "20 3 20 * *"}]
+  workflow_dispatch:
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: update}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs: {new: "${{ steps.look.outputs.new }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt
+      - id: look
+        shell: bash
+        run: python src/jharia.py --check | tee -a "$GITHUB_OUTPUT"
+      - if: steps.look.outputs.new == 'true'
+        run: |
+          python src/download.py
+          python src/jharia.py
+          python src/figure.py --jharia
+          python -m pytest -q
+      - name: Save the result and a line in the update log
+        run: |
+          echo "$(date -u +%F),${{ steps.look.outputs.new }}" >> outputs/update_log.csv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs outputs forecasts
+          git commit -m "Monthly check of Jharia, new images: ${{ steps.look.outputs.new }}"
+          git push
+  publish:
+    needs: update
+    if: needs.update.outputs.new == 'true'
+    uses: ./.github/workflows/pages.yml

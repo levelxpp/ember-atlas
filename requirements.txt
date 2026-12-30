@@ -1,0 +1,17 @@
+geopandas>=1.0
+pandas>=2.2
+numpy
+scipy>=1.11
+scikit-learn
+xgboost
+duckdb
+matplotlib
+requests
+rasterio
+torch
+pillow
+fastapi
+uvicorn
+httpx
+pytest
+anthropic

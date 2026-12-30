@@ -1,0 +1,10 @@
+name,country,lat,lon,radius_km,kind,source
+"East Basuria, Jharia",India,23.7960,86.3644,3,coal seam,https://www.ias.ac.in/public/Resources/General/jess/JESS-D-15-00033.pdf
+Wuda coalfield,China,39.5167,106.6333,8,coal seam,https://ris.utwente.nl/ws/files/325379993/1-s2.0-S0166516204000205-main.pdf
+Rujigou coalfield,China,39.0083,106.1167,8,coal seam,https://ris.utwente.nl/ws/files/325379993/1-s2.0-S0166516204000205-main.pdf
+"Sandaoba, Miquan",China,43.9311,87.8158,3,coal seam,https://www.mdpi.com/2072-4292/18/11/1676
+Kiselevsk mine dump,Russia,54.0351,86.6147,3,burning dump,https://www.mdpi.com/2076-2607/9/5/948
+Hwange (town centre),Zimbabwe,-18.3647,26.5000,10,coal seam,https://www.aljazeera.com/news/2022/10/2/neglected-underground-coal-fires-keep-community-on-its-feet
+"Szarlota dump, Upper Silesia",Poland,50.0625,18.4419,3,burning dump,https://www.researchgate.net/publication/356548828
+"Centralia, Pennsylvania",United States of America,40.8042,-76.3408,3,deep and cool,https://www.mindat.org/loc-5815.html
+"Burning Mountain, Wingen",Australia,-31.8650,150.9011,3,deep and cool,https://en.wikipedia.org/wiki/Burning_Mountain

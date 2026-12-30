@@ -41,11 +41,11 @@ The gain over the best rule is 0.034, with a 95% interval of 0.007 to 0.064.
 | --- | --- |
 | XGBoost and U-Net together | **64%** |
 | XGBoost | 62% |
-| U-Net | 60% |
+| U-Net | 58% |
 | Rule: nearest to burning ground | 56% |
 | Rule: hottest surface | 31% |
 
-The gain over the best rule is 8 percentage points (95% interval 4 to 11, resampling 1.5 km blocks).
+The gain over the best rule is 8 percentage points (95% interval 3 to 13, resampling 1.5 km blocks). The U-Net's score moves by a point or two from one computer to another.
 
 **Real coal fires.** Of nine fires documented elsewhere, six show up. Random coal mines in the same countries would give 3.4 (p = 0.02). The three misses are Centralia (USA), Burning Mountain (Australia) and the Szarlota dump (Poland). Sources are in [`reference/documented_fires.csv`](reference/documented_fires.csv).
 

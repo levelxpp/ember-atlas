@@ -4,6 +4,8 @@ name: monthly update
 on:
   schedule: [{cron: "20 3 20 * *"}]
   workflow_dispatch:
+    inputs:
+      force: {description: Run everything even without new images, type: boolean, default: false}
 permissions: {contents: write, pages: write, id-token: write}
 concurrency: {group: update}
 jobs:
@@ -18,7 +20,7 @@ jobs:
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt
       - id: look
         shell: bash
-        run: python src/jharia.py --check | tee -a "$GITHUB_OUTPUT"
+        run: if [ "${{ inputs.force }}" = true ]; then echo new=true; else python src/jharia.py --check; fi | tee -a "$GITHUB_OUTPUT"
       - if: steps.look.outputs.new == 'true'
         run: |
           python src/download.py
